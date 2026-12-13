@@ -1,12 +1,16 @@
-# One command runs the whole system: `docker compose up --build`
-# The frontend service is added in Phase 5.
+# One command runs the whole system:   docker compose up --build
+# Then open http://localhost:8080
+#
+#   browser -> frontend (nginx :8080) --/api--> backend (FastAPI :8000) --> chroma (:8000)
+#                                                     \--> Gemini API (internet)
 services:
   chroma:
     image: chromadb/chroma:1.5.9   # pinned: the server and client versions must match
     volumes:
       - chroma-data:/data          # named volume = vectors survive container restarts
     ports:
-      - "8001:8000"                # host 8001 → container 8000 (8000 on the host is the backend)
+      - "8001:8000"                # host 8001 -> container 8000 (only needed for debugging)
+    restart: unless-stopped
 
   backend:
     build: ./backend
@@ -18,12 +22,29 @@ services:
       CHROMA_HOST: chroma          # inside the compose network, services find each other by name
       CHROMA_PORT: "8000"
       DOCUMENTS_DIR: /app/data/documents
+      LOG_FORMAT: json             # one JSON object per line, ready for a log system
     volumes:
       - ./data/documents:/app/data/documents:ro   # read-only: the backend never edits source docs
     ports:
-      - "8000:8000"
+      - "8000:8000"                # exposed for testing the API directly; nginx is the real entry
     depends_on:
       - chroma
+    healthcheck:                   # Docker asks "ready?" every 10s (the slim image has no curl)
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s            # first start embeds the documents: give it time
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy # start only when the backend says it's ready
+    restart: unless-stopped
 
 volumes:
   chroma-data:
