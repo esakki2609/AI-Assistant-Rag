@@ -12,6 +12,7 @@ Guardrails in this flow (layered: each one catches what the others miss):
 
 import logging
 import re
+import time
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 
@@ -102,6 +103,40 @@ def _finish(answer: str, chunks: list[RetrievedChunk]) -> RagAnswer:
     return RagAnswer(answer, citations, found=found, grounded=grounded, retrieved=chunks)
 
 
+def _ms(since: float) -> int:
+    return round((time.perf_counter() - since) * 1000)
+
+
+def _log_answer(
+    question: str,
+    chunks: list[RetrievedChunk],
+    result: RagAnswer,
+    retrieval_ms: int,
+    llm_ms: int | None,
+    usage: dict | None,
+    follow_up: bool,
+) -> None:
+    """One summary line per answer: what you'd chart on a dashboard.
+    The question text is NOT logged (it may contain personal details); only its length."""
+    usage = usage or {}
+    logger.info(
+        "rag_answer",
+        extra={
+            "question_chars": len(question),
+            "follow_up": follow_up,
+            "chunks": len(chunks),
+            "best_score": round(chunks[0].score, 3) if chunks else None,
+            "found": result.found,
+            "grounded": result.grounded,
+            "citations": len(result.citations),
+            "retrieval_ms": retrieval_ms,
+            "llm_ms": llm_ms,  # None = no LLM call (nothing relevant was found)
+            "input_tokens": usage.get("input_tokens"),
+            "output_tokens": usage.get("output_tokens"),
+        },
+    )
+
+
 def answer_question(
     question: str,
     *,
@@ -113,19 +148,28 @@ def answer_question(
     min_score: float | None = None,
     history: list[dict[str, str]] | None = None,
 ) -> RagAnswer:
+    started = time.perf_counter()
     query = search_query(question, history)
     chunks = _relevant_chunks(query, collection, embeddings, top_k, sources, min_score)
+    retrieval_ms = _ms(started)
     if not chunks:
         # Nothing relevant: answer honestly, without spending an LLM call.
-        return RagAnswer(NOT_FOUND_ANSWER, [], found=False, grounded=False, retrieved=[])
+        result = RagAnswer(NOT_FOUND_ANSWER, [], found=False, grounded=False, retrieved=[])
+        _log_answer(question, chunks, result, retrieval_ms, None, None, bool(history))
+        return result
 
+    started = time.perf_counter()
     try:
         response = llm.invoke(build_messages(question, chunks, history))
     except Exception as error:  # any provider error: timeout, quota, network...
-        logger.exception("LLM call failed")
+        logger.exception("llm_failed", extra={"llm_ms": _ms(started)})
         raise LLMUnavailableError(LLM_ERROR_MESSAGE) from error
+    llm_ms = _ms(started)
 
-    return _finish(response.text.strip(), chunks)
+    result = _finish(response.text.strip(), chunks)
+    usage = getattr(response, "usage_metadata", None)
+    _log_answer(question, chunks, result, retrieval_ms, llm_ms, usage, bool(history))
+    return result
 
 
 def stream_answer(
@@ -147,27 +191,35 @@ def stream_answer(
 
     Citations come last because we only know which [n] the answer used once it is complete.
     """
+    started = time.perf_counter()
     query = search_query(question, history)
     chunks = _relevant_chunks(query, collection, embeddings, top_k, sources, min_score)
+    retrieval_ms = _ms(started)
     if not chunks:
+        result = RagAnswer(NOT_FOUND_ANSWER, [], found=False, grounded=False, retrieved=[])
+        _log_answer(question, chunks, result, retrieval_ms, None, None, bool(history))
         yield {"type": "token", "text": NOT_FOUND_ANSWER}
         yield {"type": "done", "citations": [], "found": False, "grounded": False}
         return
 
-    parts: list[str] = []
+    started = time.perf_counter()
+    full = None  # chunks added together: LangChain merges their text AND token usage
     try:
         for piece in llm.stream(build_messages(question, chunks, history)):
+            full = piece if full is None else full + piece
             if piece.text:
-                parts.append(piece.text)
                 yield {"type": "token", "text": piece.text}
     except Exception:
         # The HTTP response has already started (status 200 was sent), so we can't
         # change the status code anymore: we tell the client with an "error" event.
-        logger.exception("LLM stream failed")
+        logger.exception("llm_failed", extra={"llm_ms": _ms(started)})
         yield {"type": "error", "message": LLM_ERROR_MESSAGE}
         return
+    llm_ms = _ms(started)
 
-    result = _finish("".join(parts).strip(), chunks)
+    result = _finish(full.text.strip() if full else "", chunks)
+    usage = getattr(full, "usage_metadata", None)
+    _log_answer(question, chunks, result, retrieval_ms, llm_ms, usage, bool(history))
     yield {
         "type": "done",
         "citations": [asdict(citation) for citation in result.citations],
