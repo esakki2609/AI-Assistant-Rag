@@ -68,15 +68,23 @@ def load_file(path: Path) -> list[Document]:
     return _load_text(path)
 
 
-def load_directory(directory: Path) -> list[Document]:
-    """Load every supported file in a folder; skip (and log) anything else."""
-    documents: list[Document] = []
+def list_supported_files(directory: Path) -> list[Path]:
+    """Supported files in a folder, sorted; skips (and logs) anything else."""
+    files: list[Path] = []
     for path in sorted(directory.iterdir()):
         if not path.is_file() or path.name.startswith("."):
             continue  # skip folders and hidden files like .gitkeep
         if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
             logger.warning("Skipping unsupported file: %s", path.name)
             continue
+        files.append(path)
+    return files
+
+
+def load_directory(directory: Path) -> list[Document]:
+    """Load every supported file in a folder."""
+    documents: list[Document] = []
+    for path in list_supported_files(directory):
         documents.extend(load_file(path))
     return documents
 

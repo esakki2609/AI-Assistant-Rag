@@ -50,6 +50,26 @@ def chunk_id(chunk: Document) -> str:
     return f"{chunk.metadata['source']}::{chunk.metadata['chunk_index']}"
 
 
+def get_stored_fingerprint(collection: Collection, source: str) -> str | None:
+    """The fingerprint saved with a file's chunks last time, or None if not indexed."""
+    result = collection.get(where={"source": source}, limit=1, include=["metadatas"])
+    if not result["metadatas"]:
+        return None
+    return result["metadatas"][0].get("fingerprint")
+
+
+def list_sources(collection: Collection) -> set[str]:
+    """All file names that currently have chunks in the collection.
+    (Reads every chunk's metadata: fine for a few thousand chunks. At larger scale
+    we would keep a separate table of indexed files instead.)"""
+    metadatas = collection.get(include=["metadatas"])["metadatas"] or []
+    return {metadata["source"] for metadata in metadatas}
+
+
+def delete_source(collection: Collection, source: str) -> None:
+    collection.delete(where={"source": source})
+
+
 def replace_source_chunks(
     collection: Collection,
     source: str,
@@ -62,7 +82,7 @@ def replace_source_chunks(
     Deleting first means an edited file that now has fewer chunks leaves no stale
     chunks behind. Returns the number of chunks stored.
     """
-    collection.delete(where={"source": source})
+    delete_source(collection, source)
 
     # Embed in batches: fewer API calls, and we stay inside the free-tier rate limits.
     for start in range(0, len(chunks), batch_size):
