@@ -55,6 +55,7 @@ class RagService:
             "llm": self.llm,
             "top_k": self.settings.top_k,
             "sources": sources,
+            "min_score": self.settings.min_relevance_score,
         }
 
 

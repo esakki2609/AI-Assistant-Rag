@@ -16,6 +16,7 @@ def get_chat_model(settings: Settings) -> BaseChatModel:
             model=settings.llm_model,
             google_api_key=settings.gemini_api_key,
             thinking_config={"thinking_level": settings.llm_thinking_level},
+            max_output_tokens=settings.llm_max_output_tokens,
             timeout=settings.llm_timeout_seconds,
             max_retries=1,  # one retry for a temporary error; don't make the user wait longer
         )
@@ -26,6 +27,7 @@ def get_chat_model(settings: Settings) -> BaseChatModel:
             model=settings.llm_fallback_model,
             api_key=settings.groq_api_key,
             temperature=settings.llm_temperature,
+            max_tokens=settings.llm_max_output_tokens,
             timeout=settings.llm_timeout_seconds,
             max_retries=1,
         )

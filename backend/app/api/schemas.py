@@ -35,6 +35,8 @@ class CitationOut(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     citations: list[CitationOut]
+    found: bool  # False -> the documents don't contain the answer (UI can style it)
+    grounded: bool  # False -> no valid citation; treat the answer with caution
 
 
 class DocumentOut(BaseModel):

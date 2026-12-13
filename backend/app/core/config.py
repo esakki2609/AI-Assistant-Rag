@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     # from the given context, so little reasoning is needed: low = faster + fewer tokens.
     llm_thinking_level: Literal["low", "medium", "high"] = "low"
     llm_timeout_seconds: int = Field(default=60, gt=0)
+    # Output guardrail: caps answer length (and cost). Policy answers are short.
+    llm_max_output_tokens: int = Field(default=1024, gt=0)
 
     # --- Embeddings -------------------------------------------------------
     # Only "gemini" is implemented today; the switch exists so another provider
@@ -67,6 +69,17 @@ class Settings(BaseSettings):
     chunk_size: int = Field(default=800, gt=0)  # characters (~150-200 words)
     chunk_overlap: int = Field(default=150, ge=0)
     top_k: int = Field(default=5, gt=0, le=20)
+    # Chunks scoring below this are dropped; if none remain we answer "not found"
+    # WITHOUT calling the LLM. Measured on our data: real policy questions scored
+    # 0.68-0.81, clearly unrelated ones 0.50-0.55. (-1 disables the filter; used in tests.)
+    min_relevance_score: float = Field(default=0.60, ge=-1.0, le=1.0)
+
+    @model_validator(mode="after")
+    def check_chunk_settings(self) -> "Settings":
+        # Overlap >= size would make the splitter loop or produce useless chunks.
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError("CHUNK_OVERLAP must be smaller than CHUNK_SIZE")
+        return self
 
 
 @lru_cache  # build Settings once and reuse it (it's read on every request otherwise)

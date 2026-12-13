@@ -90,3 +90,48 @@ def test_no_chunks_means_not_found_without_calling_the_llm():
 
     assert result.answer == NOT_FOUND_ANSWER
     assert result.citations == []
+
+
+def test_chunks_below_min_score_mean_not_found_without_llm_call():
+    llm = FakeListChatModel(responses=[])  # would raise if it were called
+
+    # Fake vectors for different texts are unrelated (score far below 0.99).
+    result = answer_question(
+        "What is the capital of France?",
+        collection=_collection_with_one_chunk(),
+        embeddings=FAKE_EMBEDDINGS,
+        llm=llm,
+        top_k=3,
+        min_score=0.99,
+    )
+
+    assert result.answer == NOT_FOUND_ANSWER
+    assert (result.found, result.grounded) == (False, False)
+
+
+def test_answer_without_citations_is_flagged_as_not_grounded():
+    llm = FakeListChatModel(responses=["You get 12 days."])  # no [n] citation
+
+    result = answer_question(
+        "When do I apply?",
+        collection=_collection_with_one_chunk(),
+        embeddings=FAKE_EMBEDDINGS,
+        llm=llm,
+        top_k=3,
+    )
+
+    assert (result.found, result.grounded) == (True, False)
+
+
+def test_llm_saying_not_found_is_marked_not_found():
+    llm = FakeListChatModel(responses=[NOT_FOUND_ANSWER])
+
+    result = answer_question(
+        "What is the dress code?",
+        collection=_collection_with_one_chunk(),
+        embeddings=FAKE_EMBEDDINGS,
+        llm=llm,
+        top_k=3,
+    )
+
+    assert result.found is False
