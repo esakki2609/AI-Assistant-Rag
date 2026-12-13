@@ -1,6 +1,6 @@
 from langchain_core.messages import AIMessage, HumanMessage
 
-from app.generation.answer import search_query
+from app.generation.answer import search_queries
 from app.generation.prompt import build_messages
 from tests.test_generation import LEAVE
 
@@ -10,14 +10,18 @@ HISTORY = [
 ]
 
 
-def test_follow_up_search_includes_previous_question():
-    query = search_query("Can I carry them forward?", HISTORY)
+def test_follow_up_searches_alone_and_with_previous_question():
+    queries = search_queries("Can I carry them forward?", HISTORY)
 
-    assert query == "How many sick leaves do I get?\nCan I carry them forward?"
+    # alone: works when the user changed topic; joined: works for "them" / "it" follow-ups
+    assert queries == [
+        "Can I carry them forward?",
+        "How many sick leaves do I get?\nCan I carry them forward?",
+    ]
 
 
 def test_first_question_is_searched_as_is():
-    assert search_query("How many sick leaves?", []) == "How many sick leaves?"
+    assert search_queries("How many sick leaves?", []) == ["How many sick leaves?"]
 
 
 def test_prompt_contains_history_between_rules_and_new_question():

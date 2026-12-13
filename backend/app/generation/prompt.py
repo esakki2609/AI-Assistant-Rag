@@ -16,7 +16,9 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 
 from app.retrieval.retriever import RetrievedChunk
 
-NOT_FOUND_ANSWER = "I couldn't find this in the ETech policy documents."
+NOT_FOUND_ANSWER = "Sorry, I couldn't find this in the ETech policy documents."
+# Used to DETECT the not-found answer: still works if the model drops the "Sorry,".
+NOT_FOUND_MARKER = "couldn't find this in the ETech policy documents"
 
 SYSTEM_PROMPT = f"""You are the ETech HR onboarding assistant. You answer employees' \
 questions about ETech's policies using ONLY the numbered sources inside <context>.

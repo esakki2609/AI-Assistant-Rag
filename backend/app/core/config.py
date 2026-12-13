@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     # --- LLM (generation) --------------------------------------------------
     # Literal = only these exact values are allowed; anything else fails at startup.
     llm_provider: Literal["gemini", "groq"] = "gemini"
-    llm_model: str = "gemini-3.8-flash"
+    llm_model: str = "gemini-3.5-flash-lite"
     llm_fallback_model: str = "llama-3.3-70b-versatile"  # used when provider is groq
     # Groq only: Gemini 3 models use fixed sampling and ignore temperature.
     llm_temperature: float = Field(default=0.1, ge=0.0, le=1.0)  # low = factual, less creative

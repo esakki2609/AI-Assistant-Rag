@@ -135,3 +135,10 @@ def test_llm_saying_not_found_is_marked_not_found():
     )
 
     assert result.found is False
+
+
+def test_quota_error_gets_a_clear_message():
+    from app.generation.answer import LLM_ERROR_MESSAGE, QUOTA_ERROR_MESSAGE, _user_message
+
+    assert _user_message(Exception("429 RESOURCE_EXHAUSTED")) == QUOTA_ERROR_MESSAGE
+    assert _user_message(TimeoutError("read timed out")) == LLM_ERROR_MESSAGE

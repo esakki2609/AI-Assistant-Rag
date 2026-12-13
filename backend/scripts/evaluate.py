@@ -21,9 +21,8 @@ from datetime import datetime
 from pathlib import Path
 
 from app.core.config import get_settings
-from app.generation.answer import LLMUnavailableError, search_query
+from app.generation.answer import LLMUnavailableError, _relevant_chunks, search_queries
 from app.rag import build_rag_service
-from app.retrieval.retriever import retrieve
 
 EVAL_DIR = Path(__file__).resolve().parents[1] / "evals"
 
@@ -35,8 +34,10 @@ def has_all_facts(answer: str, must_include: list[list[str]]) -> bool:
 
 
 def check_retrieval(case: dict, rag, min_score: float) -> dict:
-    query = search_query(case["question"], case.get("history"))
-    chunks = retrieve(query, rag.collection, rag.embeddings, top_k=rag.settings.top_k)
+    queries = search_queries(case["question"], case.get("history"))
+    chunks = _relevant_chunks(
+        queries, rag.collection, rag.embeddings, rag.settings.top_k, None, None
+    )
     relevant = [c for c in chunks if c.score >= min_score]
     found_sources = {c.source for c in relevant}
     best = round(chunks[0].score, 3) if chunks else None

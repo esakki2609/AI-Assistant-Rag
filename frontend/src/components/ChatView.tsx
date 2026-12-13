@@ -17,6 +17,8 @@ interface Props {
   onStop: () => void
   onClear: () => void
   onOpenCitation: (citation: Citation) => void
+  titleOf: (source: string) => string
+  onSearchAll: () => void
 }
 
 /** Shown while waiting for the first word: free-tier answers can take 30s+.
@@ -35,7 +37,16 @@ function WaitingIndicator() {
   )
 }
 
-export function ChatView({ messages, isBusy, onSend, onStop, onClear, onOpenCitation }: Props) {
+export function ChatView({
+  messages,
+  isBusy,
+  onSend,
+  onStop,
+  onClear,
+  onOpenCitation,
+  titleOf,
+  onSearchAll,
+}: Props) {
   const [input, setInput] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
   const waitingForFirstWord = messages.at(-1)?.status === 'streaming' && !messages.at(-1)?.content
@@ -91,7 +102,13 @@ export function ChatView({ messages, isBusy, onSend, onStop, onClear, onOpenCita
         ) : (
           <div className="mx-auto max-w-3xl space-y-4">
             {messages.map((m) => (
-              <MessageBubble key={m.id} message={m} onOpenCitation={onOpenCitation} />
+              <MessageBubble
+                key={m.id}
+                message={m}
+                onOpenCitation={onOpenCitation}
+                titleOf={titleOf}
+                onSearchAll={onSearchAll}
+              />
             ))}
             {waitingForFirstWord && <WaitingIndicator />}
             <div ref={bottomRef} />

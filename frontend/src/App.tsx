@@ -43,6 +43,8 @@ export default function App() {
           setOpenCitation(null)
         }}
         onOpenCitation={setOpenCitation}
+        titleOf={(source) => documents.find((d) => d.source === source)?.title ?? source}
+        onSearchAll={() => setSelected([])}
       />
       {openCitation && <SourcePanel citation={openCitation} onClose={() => setOpenCitation(null)} />}
     </div>

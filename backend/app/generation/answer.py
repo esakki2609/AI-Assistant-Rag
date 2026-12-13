@@ -20,13 +20,24 @@ from chromadb.api.models.Collection import Collection
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models import BaseChatModel
 
-from app.generation.prompt import NOT_FOUND_ANSWER, build_messages
+from app.generation.prompt import NOT_FOUND_ANSWER, NOT_FOUND_MARKER, build_messages
 from app.retrieval.retriever import RetrievedChunk, retrieve
 
 logger = logging.getLogger(__name__)
 
 CITATION_PATTERN = re.compile(r"\[(\d+)\]")
 LLM_ERROR_MESSAGE = "The AI service is busy or unavailable right now. Please try again shortly."
+QUOTA_ERROR_MESSAGE = (
+    "The AI service's usage limit has been reached (free tier). Please try again later."
+)
+
+
+def _user_message(error: Exception) -> str:
+    """Tell the user WHY when we know it: a used-up quota won't fix itself in a few seconds."""
+    text = str(error)
+    if "429" in text or "RESOURCE_EXHAUSTED" in text or "rate limit" in text.lower():
+        return QUOTA_ERROR_MESSAGE
+    return LLM_ERROR_MESSAGE
 
 
 class LLMUnavailableError(RuntimeError):
@@ -66,26 +77,43 @@ def extract_citations(answer: str, chunks: list[RetrievedChunk]) -> list[Citatio
     return citations
 
 
-def search_query(question: str, history: list[dict[str, str]] | None) -> str:
-    """Memory for retrieval: a follow-up like "Can I carry them forward?" doesn't say
-    WHAT "them" is, so we search with the previous question + the current one.
+def search_queries(question: str, history: list[dict[str, str]] | None) -> list[str]:
+    """Memory for retrieval. A follow-up like "Can I carry them forward?" doesn't say
+    WHAT "them" is, so we ALSO search with the previous question + the current one.
+    We keep the plain question too: if the user changed topic, the old question
+    would otherwise pull the search toward the old topic.
     (Cheap: no extra LLM call. Upgrade path: let an LLM rewrite it as a standalone question.)
     """
     previous_questions = [m["content"] for m in history or [] if m["role"] == "user"]
     if not previous_questions:
-        return question
-    return f"{previous_questions[-1]}\n{question}"
+        return [question]
+    return [question, f"{previous_questions[-1]}\n{question}"]
 
 
 def _relevant_chunks(
-    question: str,
+    queries: list[str],
     collection: Collection,
     embeddings: Embeddings,
     top_k: int,
     sources: list[str] | None,
     min_score: float | None,
 ) -> list[RetrievedChunk]:
-    chunks = retrieve(question, collection, embeddings, top_k=top_k, sources=sources)
+    # Search with every query, then take turns: 1st result of each, 2nd of each, ...
+    # (Not "highest score wins": after a topic change, the OLD topic can score higher.)
+    result_lists = [
+        retrieve(query, collection, embeddings, top_k=top_k, sources=sources) for query in queries
+    ]
+    chunks: list[RetrievedChunk] = []
+    seen: set[tuple] = set()
+    for rank in range(top_k):
+        for results in result_lists:
+            if (
+                rank < len(results)
+                and (key := (results[rank].source, results[rank].text)) not in seen
+            ):
+                seen.add(key)
+                chunks.append(results[rank])
+    chunks = chunks[:top_k]
     if min_score is None:
         return chunks
     relevant = [chunk for chunk in chunks if chunk.score >= min_score]
@@ -96,7 +124,7 @@ def _relevant_chunks(
 
 def _finish(answer: str, chunks: list[RetrievedChunk]) -> RagAnswer:
     citations = extract_citations(answer, chunks)
-    found = NOT_FOUND_ANSWER not in answer
+    found = NOT_FOUND_MARKER not in answer
     grounded = found and bool(citations)
     if found and not grounded:
         logger.warning("Answer has no valid citations (possibly ungrounded): %.120s", answer)
@@ -149,8 +177,8 @@ def answer_question(
     history: list[dict[str, str]] | None = None,
 ) -> RagAnswer:
     started = time.perf_counter()
-    query = search_query(question, history)
-    chunks = _relevant_chunks(query, collection, embeddings, top_k, sources, min_score)
+    queries = search_queries(question, history)
+    chunks = _relevant_chunks(queries, collection, embeddings, top_k, sources, min_score)
     retrieval_ms = _ms(started)
     if not chunks:
         # Nothing relevant: answer honestly, without spending an LLM call.
@@ -163,7 +191,7 @@ def answer_question(
         response = llm.invoke(build_messages(question, chunks, history))
     except Exception as error:  # any provider error: timeout, quota, network...
         logger.exception("llm_failed", extra={"llm_ms": _ms(started)})
-        raise LLMUnavailableError(LLM_ERROR_MESSAGE) from error
+        raise LLMUnavailableError(_user_message(error)) from error
     llm_ms = _ms(started)
 
     result = _finish(response.text.strip(), chunks)
@@ -192,8 +220,8 @@ def stream_answer(
     Citations come last because we only know which [n] the answer used once it is complete.
     """
     started = time.perf_counter()
-    query = search_query(question, history)
-    chunks = _relevant_chunks(query, collection, embeddings, top_k, sources, min_score)
+    queries = search_queries(question, history)
+    chunks = _relevant_chunks(queries, collection, embeddings, top_k, sources, min_score)
     retrieval_ms = _ms(started)
     if not chunks:
         result = RagAnswer(NOT_FOUND_ANSWER, [], found=False, grounded=False, retrieved=[])
@@ -209,11 +237,11 @@ def stream_answer(
             full = piece if full is None else full + piece
             if piece.text:
                 yield {"type": "token", "text": piece.text}
-    except Exception:
+    except Exception as error:
         # The HTTP response has already started (status 200 was sent), so we can't
         # change the status code anymore: we tell the client with an "error" event.
         logger.exception("llm_failed", extra={"llm_ms": _ms(started)})
-        yield {"type": "error", "message": LLM_ERROR_MESSAGE}
+        yield {"type": "error", "message": _user_message(error)}
         return
     llm_ms = _ms(started)
 

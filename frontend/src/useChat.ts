@@ -7,7 +7,7 @@ const MAX_HISTORY_MESSAGES = 6
 const STORAGE_KEY = 'etech-chat'
 
 type Action =
-  | { type: 'ask'; userId: string; assistantId: string; question: string }
+  | { type: 'ask'; userId: string; assistantId: string; question: string; sources: string[] }
   | { type: 'token'; id: string; text: string }
   | { type: 'done'; id: string; citations: Citation[]; found: boolean; grounded: boolean }
   | { type: 'error'; id: string; message: string }
@@ -24,7 +24,14 @@ function reducer(messages: ChatMessage[], action: Action): ChatMessage[] {
       return [
         ...messages,
         { id: action.userId, role: 'user', content: action.question, citations: [], status: 'done' },
-        { id: action.assistantId, role: 'assistant', content: '', citations: [], status: 'streaming' },
+        {
+          id: action.assistantId,
+          role: 'assistant',
+          content: '',
+          citations: [],
+          status: 'streaming',
+          searchedSources: action.sources,
+        },
       ]
     case 'token':
       return update(action.id, (m) => ({ ...m, content: m.content + action.text }))
@@ -57,12 +64,17 @@ function loadSaved(): ChatMessage[] {
   }
 }
 
-/** Last finished messages, in the shape the backend expects. Failed answers are skipped. */
+/** Last 3 complete question+answer pairs, in the shape the backend expects.
+ *  A question whose answer failed or was stopped is skipped: it has no answer to pair with. */
 export function buildHistory(messages: ChatMessage[]): HistoryMessage[] {
-  return messages
-    .filter((m) => m.status === 'done')
-    .slice(-MAX_HISTORY_MESSAGES)
-    .map(({ role, content }) => ({ role, content }))
+  const pairs: HistoryMessage[] = []
+  messages.forEach((m, i) => {
+    const answer = messages[i + 1]
+    if (m.role === 'user' && answer?.role === 'assistant' && answer.status === 'done') {
+      pairs.push({ role: 'user', content: m.content }, { role: 'assistant', content: answer.content })
+    }
+  })
+  return pairs.slice(-MAX_HISTORY_MESSAGES)
 }
 
 export function useChat() {
@@ -79,7 +91,7 @@ export function useChat() {
     async (question: string, sources: string[]) => {
       const history = buildHistory(messages) // taken BEFORE adding the new question
       const assistantId = crypto.randomUUID()
-      dispatch({ type: 'ask', userId: crypto.randomUUID(), assistantId, question })
+      dispatch({ type: 'ask', userId: crypto.randomUUID(), assistantId, question, sources })
 
       abortRef.current = new AbortController()
       let finished = false

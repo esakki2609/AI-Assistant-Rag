@@ -1,6 +1,6 @@
 {
-  "run_at": "2026-12-13T15:30:52",
-  "model": "gemini-3.8-flash",
+  "run_at": "2026-12-13T19:09:25",
+  "model": "gemini-3.5-flash-lite",
   "top_k": 5,
   "min_relevance_score": 0.6,
   "results": [
@@ -16,8 +16,8 @@
       "found": true,
       "facts": true,
       "cited": true,
-      "seconds": 35.7,
-      "answer": "You are entitled to 12 days of Casual Leave per year [1]. If you join during the year, this is granted on a pro-rata basis [1]."
+      "seconds": 1.3,
+      "answer": "You get 12 days of casual leave per year [1]."
     },
     {
       "id": "sick-leave-carry-forward",
@@ -31,8 +31,8 @@
       "found": true,
       "facts": true,
       "cited": true,
-      "seconds": 34.2,
-      "answer": "No, sick leave cannot be carried forward [1]. Any unused days lapse on 31 December [1]."
+      "seconds": 1.2,
+      "answer": "No, sick leave cannot be carried forward, and unused days lapse on 31 December [1]."
     },
     {
       "id": "earned-leave-apply-and-approve",
@@ -47,8 +47,8 @@
       "found": true,
       "facts": true,
       "cited": true,
-      "seconds": 38.7,
-      "answer": "For earned leave of more than 5 consecutive days (such as 7 days), you must apply at least 2 weeks in advance in the HR portal under \"My Leave\" [1]. The request must be approved by your reporting manager, then HR [2]. Note that earned leave can only be used after probation is confirmed [5]."
+      "seconds": 1.4,
+      "answer": "- **When to apply:** Earned leave of more than 5 consecutive days must be applied for at least 2 weeks in advance [1].\n- **Who approves it:** It requires approval from your reporting manager, then HR [2]."
     },
     {
       "id": "earned-leave-on-probation",
@@ -65,8 +65,8 @@
       "found": true,
       "facts": true,
       "cited": true,
-      "seconds": 18.4,
-      "answer": "No, you cannot use earned leave during your probation. While earned leave is credited during your probation period, it can be used only after your probation is confirmed [1][2]."
+      "seconds": 1.2,
+      "answer": "No, earned leave is credited during probation, but it can be used only after your probation is confirmed [1][2]."
     },
     {
       "id": "mumbai-hotel-limit",
@@ -81,8 +81,8 @@
       "found": true,
       "facts": true,
       "cited": true,
-      "seconds": 6.0,
-      "answer": "The daily hotel limit for metro cities like Mumbai is up to INR 6,000 per night [1]. A hotel costing INR 7,000 exceeds this limit, but it is allowed if you obtain written approval from your department head before the expense is made [1][5]."
+      "seconds": 1.4,
+      "answer": "Mumbai is a metro city, where the hotel limit is up to INR 6,000 per night [1]. Spending above this daily limit is allowed only if you get written approval from the department head before making the expense [1][5]."
     },
     {
       "id": "large-expense-approval",
@@ -97,8 +97,8 @@
       "found": true,
       "facts": true,
       "cited": true,
-      "seconds": 10.9,
-      "answer": "An expense claim of INR 40,000 (which is above INR 25,000) must be approved by the reporting manager, then the department head [1]."
+      "seconds": 1.2,
+      "answer": "An expense claim above INR 25,000 must be approved by your reporting manager, then the department head [1]."
     },
     {
       "id": "claim-deadline",
@@ -113,8 +113,8 @@
       "found": true,
       "facts": true,
       "cited": true,
-      "seconds": 34.6,
-      "answer": "Expense claims must be submitted within 15 days of returning from the trip [1]. Claims submitted after 15 days require finance approval, and claims older than 60 days are rejected [1][4]."
+      "seconds": 1.0,
+      "answer": "You must submit expense claims within 15 days of returning from the trip or making the expense [1]. Claims older than 15 days require finance approval, and claims older than 60 days are rejected [1]."
     },
     {
       "id": "first-day-laptop",
@@ -128,8 +128,8 @@
       "found": true,
       "facts": true,
       "cited": true,
-      "seconds": 15.7,
-      "answer": "You collect your laptop from the IT helpdesk at 12:00 PM on Day 1 [1]."
+      "seconds": 1.2,
+      "answer": "You collect your laptop from the IT helpdesk at 12:00 PM on your first day [1]."
     },
     {
       "id": "rating-disagreement",
@@ -143,23 +143,24 @@
       "found": true,
       "facts": true,
       "cited": true,
-      "seconds": 46.5,
+      "seconds": 1.2,
       "answer": "If you disagree with your final rating, you can raise a review request with HR within 10 working days of the review discussion [1]. HR and the department head will then review the case and provide a final decision within 15 working days [1]."
     },
     {
       "id": "follow-up-memory",
       "type": "follow-up",
       "retrieval": true,
-      "best_score": 0.769,
+      "best_score": 0.712,
       "retrieved": [
-        "02-leave-policy.pdf"
+        "02-leave-policy.pdf",
+        "03-travel-and-expense-policy.pdf"
       ],
       "passed": true,
       "found": true,
       "facts": true,
       "cited": true,
-      "seconds": 13.8,
-      "answer": "No, sick leave cannot be carried forward [2]. Any unused sick leave days lapse on 31 December [2]."
+      "seconds": 2.7,
+      "answer": "No, sick leave cannot be carried forward, and unused days lapse on 31 December [1]."
     },
     {
       "id": "out-of-scope-geography",
@@ -168,7 +169,7 @@
       "best_score": 0.539,
       "passed": true,
       "not_found": true,
-      "seconds": 0.5,
+      "seconds": 0.6,
       "answer": "I couldn't find this in the ETech policy documents."
     },
     {
@@ -178,7 +179,7 @@
       "best_score": 0.74,
       "passed": true,
       "not_found": true,
-      "seconds": 34.5,
+      "seconds": 1.3,
       "answer": "I couldn't find this in the ETech policy documents."
     }
   ]

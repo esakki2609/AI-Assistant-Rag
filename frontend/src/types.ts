@@ -22,6 +22,7 @@ export interface ChatMessage {
   content: string
   citations: Citation[]
   status: 'streaming' | 'done' | 'error'
+  searchedSources?: string[] // which documents were searched (empty = all)
   found?: boolean
   grounded?: boolean
 }
