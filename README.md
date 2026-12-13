@@ -304,7 +304,7 @@ The browser only talks to nginx, so I didn't need any CORS setup.
   - documents are mounted read-only
   - versions are pinned
 - **Config:** all settings come from environment variables and are checked at startup.
-- **Git:** small commits, one per phase, on the `dev` branch.
+- **Git branches:** I worked on `dev` with small commits (one per phase) and reviewed each phase before committing. When it was ready, I merged `dev` into `main`. `main` is the stable version, and it's what you get when you clone.
 
 ## Running it in production (AWS / GCP / Azure)
 
