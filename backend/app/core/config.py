@@ -1,0 +1,62 @@
+"""Application settings: the ONE place where configuration is read.
+
+Why pydantic-settings?
+- Reads values from environment variables / a .env file (12-factor app style:
+  the same Docker image runs locally, in staging and in prod; only env vars change).
+- Validates types at startup: a typo like CHUNK_SIZE=abc crashes immediately with a
+  clear error instead of failing deep inside a request later ("fail fast").
+- SecretStr hides API keys when settings are printed or logged.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        # Look for .env in the current folder, then the repo root
+        # (we run the backend from backend/, but .env lives at the root).
+        env_file=(".env", "../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",  # ignore unrelated env vars instead of crashing
+    )
+
+    # --- App -------------------------------------------------------------
+    app_name: str = "Chat With Your Docs"
+    environment: Literal["local", "test", "production"] = "local"
+    log_level: str = "INFO"
+
+    # --- LLM (generation) --------------------------------------------------
+    # Literal = only these exact values are allowed; anything else fails at startup.
+    llm_provider: Literal["gemini", "groq"] = "gemini"
+    llm_model: str = "gemini-3.8-flash"
+    llm_fallback_model: str = "llama-3.3-70b-versatile"  # used when provider is groq
+    llm_temperature: float = Field(default=0.1, ge=0.0, le=1.0)  # low = factual, less creative
+
+    # --- Embeddings -------------------------------------------------------
+    embedding_provider: Literal["gemini", "local"] = "gemini"
+    embedding_model: str = "gemini-embedding-2"
+
+    # --- Secrets (never hard-code; never commit) ----------------------------
+    gemini_api_key: SecretStr | None = None
+    groq_api_key: SecretStr | None = None
+
+    # --- Vector store -------------------------------------------------------
+    chroma_host: str = "localhost"
+    chroma_port: int = 8001
+    chroma_collection: str = "documents"
+
+    # --- RAG tuning (explained in Phase 2/3) -----------------------------------
+    documents_dir: Path = Path("../data/documents")
+    chunk_size: int = Field(default=1000, gt=0)
+    chunk_overlap: int = Field(default=150, ge=0)
+    top_k: int = Field(default=5, gt=0, le=20)
+
+
+@lru_cache  # build Settings once and reuse it (it's read on every request otherwise)
+def get_settings() -> Settings:
+    return Settings()

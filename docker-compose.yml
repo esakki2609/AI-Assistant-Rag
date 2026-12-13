@@ -1,0 +1,28 @@
+# One command runs the whole system: `docker compose up --build`
+# The frontend service is added in Phase 5.
+services:
+  chroma:
+    image: chromadb/chroma:1.5.9   # pinned: the server and client versions must match
+    volumes:
+      - chroma-data:/data          # named volume = vectors survive container restarts
+    ports:
+      - "8001:8000"                # host 8001 → container 8000 (8000 on the host is the backend)
+
+  backend:
+    build: ./backend
+    env_file:                      # API keys come from .env, never baked into the image
+      - path: .env
+        required: false            # lets the stack start before you've created .env
+    environment:
+      CHROMA_HOST: chroma          # inside the compose network, services find each other by name
+      CHROMA_PORT: "8000"
+      DOCUMENTS_DIR: /app/data/documents
+    volumes:
+      - ./data/documents:/app/data/documents:ro   # read-only: the backend never edits source docs
+    ports:
+      - "8000:8000"
+    depends_on:
+      - chroma
+
+volumes:
+  chroma-data:

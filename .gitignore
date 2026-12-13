@@ -1,0 +1,22 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node (Phase 5)
+node_modules/
+dist/
+
+# Local vector data
+chroma-data/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
