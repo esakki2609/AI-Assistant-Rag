@@ -15,12 +15,16 @@ from typing import Literal
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Paths are based on THIS file's location, not on the folder the app is started from,
+# so the backend finds its files no matter where you run it. (In Docker, the env vars
+# DOCUMENTS_DIR / CHROMA_* override these defaults.)
+BACKEND_DIR = Path(__file__).resolve().parents[2]  # .../backend
+REPO_ROOT = BACKEND_DIR.parent
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        # Look for .env in the current folder, then the repo root
-        # (we run the backend from backend/, but .env lives at the root).
-        env_file=(".env", "../.env"),
+        env_file=REPO_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",  # ignore unrelated env vars instead of crashing
     )
@@ -29,6 +33,8 @@ class Settings(BaseSettings):
     app_name: str = "Chat With Your Docs"
     environment: Literal["local", "test", "production"] = "local"
     log_level: str = "INFO"
+    # json = one JSON object per line (production log systems); text = readable (local dev)
+    log_format: Literal["json", "text"] = "json"
 
     # --- LLM (generation) --------------------------------------------------
     # Literal = only these exact values are allowed; anything else fails at startup.
@@ -59,13 +65,13 @@ class Settings(BaseSettings):
     # local = embedded Chroma storing files in chroma_path (no server needed)
     # http  = connect to a Chroma server (used in Docker)
     chroma_mode: Literal["local", "http"] = "local"
-    chroma_path: Path = Path("../chroma-data")
+    chroma_path: Path = REPO_ROOT / "chroma-data"
     chroma_host: str = "localhost"
     chroma_port: int = 8001
     chroma_collection: str = "documents"
 
     # --- RAG tuning (explained in Phase 2/3) -----------------------------------
-    documents_dir: Path = Path("../data/documents")
+    documents_dir: Path = REPO_ROOT / "data" / "documents"
     chunk_size: int = Field(default=800, gt=0)  # characters (~150-200 words)
     chunk_overlap: int = Field(default=150, ge=0)
     top_k: int = Field(default=5, gt=0, le=20)
