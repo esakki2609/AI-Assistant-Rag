@@ -30,11 +30,15 @@ class RagService:
     embeddings: Embeddings
     llm: BaseChatModel
 
-    def answer(self, question: str, sources: list[str] | None = None) -> RagAnswer:
-        return answer_question(question, **self._common(sources))
+    def answer(
+        self, question: str, sources: list[str] | None = None, history: list[dict] | None = None
+    ) -> RagAnswer:
+        return answer_question(question, history=history, **self._common(sources))
 
-    def stream(self, question: str, sources: list[str] | None = None) -> Iterator[dict]:
-        return stream_answer(question, **self._common(sources))
+    def stream(
+        self, question: str, sources: list[str] | None = None, history: list[dict] | None = None
+    ) -> Iterator[dict]:
+        return stream_answer(question, history=history, **self._common(sources))
 
     def ingest(self) -> IngestionReport:
         return ingest_directory(self.settings, self.collection, self.embeddings)

@@ -29,7 +29,9 @@ RagDep = Annotated[RagService, Depends(get_rag_service)]
 def check_request(body: ChatRequest, rag: RagService) -> None:
     """Input guardrails that need the app (Pydantic already checked length and blanks).
     Raises 400 before any embedding or LLM call is made."""
-    if looks_like_prompt_injection(body.question):
+    # Earlier user messages come from the browser too, so they get the same check.
+    user_texts = [body.question] + [m.content for m in body.history if m.role == "user"]
+    if any(looks_like_prompt_injection(text) for text in user_texts):
         logger.warning("Rejected possible prompt injection: %.120s", body.question)
         raise HTTPException(
             status_code=400,
@@ -42,12 +44,16 @@ def check_request(body: ChatRequest, rag: RagService) -> None:
             raise HTTPException(status_code=400, detail=f"Unknown documents: {unknown}")
 
 
+def _history(body: ChatRequest) -> list[dict]:
+    return [message.model_dump() for message in body.history]
+
+
 @router.post("/chat", response_model=ChatResponse)
 def chat(body: ChatRequest, rag: RagDep) -> ChatResponse:
     """Answer a question in one response (simple to call and to test)."""
     check_request(body, rag)
     try:
-        result = rag.answer(body.question, body.sources)
+        result = rag.answer(body.question, body.sources, _history(body))
     except LLMUnavailableError as error:
         # 503 = "service temporarily unavailable": the client may retry later.
         raise HTTPException(status_code=503, detail=str(error)) from error
@@ -71,7 +77,7 @@ def chat_stream(body: ChatRequest, rag: RagDep) -> StreamingResponse:
     check_request(body, rag)  # runs BEFORE streaming starts, so a 400 is still possible
 
     def events() -> Iterator[str]:
-        for event in rag.stream(body.question, body.sources):
+        for event in rag.stream(body.question, body.sources, _history(body)):
             yield f"event: {event['type']}\ndata: {json.dumps(event)}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream")

@@ -5,7 +5,20 @@ question gets an automatic 422 error with a clear message. These models also
 generate the API documentation at /docs.
 """
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
+
+# Memory: the last 3 exchanges (question + answer) = 6 messages.
+MAX_HISTORY_MESSAGES = 6
+
+
+class ChatMessage(BaseModel):
+    """One earlier message, sent back by the frontend. It comes from the browser,
+    so it is untrusted input: limited roles (never "system") and limited length."""
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
 
 
 class ChatRequest(BaseModel):
@@ -14,6 +27,8 @@ class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     # Optional: search only these files, e.g. ["02-leave-policy.pdf"]
     sources: list[str] | None = Field(default=None, max_length=10)
+    # Optional: the recent conversation, oldest first, so follow-ups can be understood.
+    history: list[ChatMessage] = Field(default_factory=list, max_length=MAX_HISTORY_MESSAGES)
 
     @field_validator("question")
     @classmethod

@@ -65,6 +65,17 @@ def extract_citations(answer: str, chunks: list[RetrievedChunk]) -> list[Citatio
     return citations
 
 
+def search_query(question: str, history: list[dict[str, str]] | None) -> str:
+    """Memory for retrieval: a follow-up like "Can I carry them forward?" doesn't say
+    WHAT "them" is, so we search with the previous question + the current one.
+    (Cheap: no extra LLM call. Upgrade path: let an LLM rewrite it as a standalone question.)
+    """
+    previous_questions = [m["content"] for m in history or [] if m["role"] == "user"]
+    if not previous_questions:
+        return question
+    return f"{previous_questions[-1]}\n{question}"
+
+
 def _relevant_chunks(
     question: str,
     collection: Collection,
@@ -100,14 +111,16 @@ def answer_question(
     top_k: int,
     sources: list[str] | None = None,
     min_score: float | None = None,
+    history: list[dict[str, str]] | None = None,
 ) -> RagAnswer:
-    chunks = _relevant_chunks(question, collection, embeddings, top_k, sources, min_score)
+    query = search_query(question, history)
+    chunks = _relevant_chunks(query, collection, embeddings, top_k, sources, min_score)
     if not chunks:
         # Nothing relevant: answer honestly, without spending an LLM call.
         return RagAnswer(NOT_FOUND_ANSWER, [], found=False, grounded=False, retrieved=[])
 
     try:
-        response = llm.invoke(build_messages(question, chunks))
+        response = llm.invoke(build_messages(question, chunks, history))
     except Exception as error:  # any provider error: timeout, quota, network...
         logger.exception("LLM call failed")
         raise LLMUnavailableError(LLM_ERROR_MESSAGE) from error
@@ -124,6 +137,7 @@ def stream_answer(
     top_k: int,
     sources: list[str] | None = None,
     min_score: float | None = None,
+    history: list[dict[str, str]] | None = None,
 ) -> Iterator[dict]:
     """Same flow as answer_question, but yields the answer piece by piece:
 
@@ -133,7 +147,8 @@ def stream_answer(
 
     Citations come last because we only know which [n] the answer used once it is complete.
     """
-    chunks = _relevant_chunks(question, collection, embeddings, top_k, sources, min_score)
+    query = search_query(question, history)
+    chunks = _relevant_chunks(query, collection, embeddings, top_k, sources, min_score)
     if not chunks:
         yield {"type": "token", "text": NOT_FOUND_ANSWER}
         yield {"type": "done", "citations": [], "found": False, "grounded": False}
@@ -141,7 +156,7 @@ def stream_answer(
 
     parts: list[str] = []
     try:
-        for piece in llm.stream(build_messages(question, chunks)):
+        for piece in llm.stream(build_messages(question, chunks, history)):
             if piece.text:
                 parts.append(piece.text)
                 yield {"type": "token", "text": piece.text}
