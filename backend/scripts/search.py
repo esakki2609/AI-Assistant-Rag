@@ -1,30 +1,36 @@
-"""Search the indexed chunks by meaning (a preview of Phase 3 retrieval).
+"""Search the indexed chunks by meaning, using the app's retriever.
 
 Run from backend/ (with the venv active):
     python -m scripts.search "How many sick leaves do I get?"
+    python -m scripts.search "hotel limit" --source 03-travel-and-expense-policy.pdf
 """
 
-import sys
+import argparse
 
 from app.core.config import get_settings
 from app.embeddings import get_embeddings
+from app.retrieval.retriever import retrieve
 from app.vectorstore import get_client, get_collection
 
-question = " ".join(sys.argv[1:]) or "How many sick leaves do I get?"
-settings = get_settings()
-collection = get_collection(get_client(settings), settings)
+parser = argparse.ArgumentParser(description="Search the documents")
+parser.add_argument("question", nargs="+")
+parser.add_argument("--source", action="append", help="limit to this file (repeatable)")
+parser.add_argument("--top-k", type=int, default=None)
+args = parser.parse_args()
 
-# The question is embedded with the SAME model as the chunks (as a query).
-query_vector = get_embeddings(settings).embed_query(question)
-results = collection.query(query_embeddings=[query_vector], n_results=3)
+settings = get_settings()
+question = " ".join(args.question)
+results = retrieve(
+    question,
+    collection=get_collection(get_client(settings), settings),
+    embeddings=get_embeddings(settings),
+    top_k=args.top_k or settings.top_k,
+    sources=args.source,
+)
 
 print(f"Question: {question}\n")
-# Chroma returns lists-of-lists (one list per query); we sent one query, so take [0].
-for rank, (text, meta, distance) in enumerate(
-    zip(results["documents"][0], results["metadatas"][0], results["distances"][0], strict=True),
-    start=1,
-):
-    # Cosine distance: 0 = same meaning, higher = less related. Similarity = 1 - distance.
-    print(f"#{rank}  similarity={1 - distance:.3f}  {meta['source']}  page={meta.get('page', '-')}")
-    print("    " + text.replace("\n", "\n    ")[:400])
+for rank, chunk in enumerate(results, start=1):
+    page = chunk.page if chunk.page is not None else "-"
+    print(f"#{rank}  score={chunk.score:.3f}  {chunk.source}  page={page}  {chunk.section or ''}")
+    print("    " + chunk.text.replace("\n", "\n    ")[:300])
     print()

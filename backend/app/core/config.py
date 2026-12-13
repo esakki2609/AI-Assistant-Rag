@@ -35,7 +35,12 @@ class Settings(BaseSettings):
     llm_provider: Literal["gemini", "groq"] = "gemini"
     llm_model: str = "gemini-3.8-flash"
     llm_fallback_model: str = "llama-3.3-70b-versatile"  # used when provider is groq
+    # Groq only: Gemini 3 models use fixed sampling and ignore temperature.
     llm_temperature: float = Field(default=0.1, ge=0.0, le=1.0)  # low = factual, less creative
+    # Gemini only: how much the model "thinks" before answering. RAG answers come
+    # from the given context, so little reasoning is needed: low = faster + fewer tokens.
+    llm_thinking_level: Literal["low", "medium", "high"] = "low"
+    llm_timeout_seconds: int = Field(default=60, gt=0)
 
     # --- Embeddings -------------------------------------------------------
     # Only "gemini" is implemented today; the switch exists so another provider
