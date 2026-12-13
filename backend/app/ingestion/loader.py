@@ -9,6 +9,7 @@ the text through chunking, embedding and storage, which is how we can later say
 """
 
 import logging
+import re
 from pathlib import Path
 
 from langchain_core.documents import Document
@@ -17,6 +18,43 @@ from pypdf import PdfReader
 logger = logging.getLogger(__name__)
 
 SUPPORTED_EXTENSIONS = {".pdf", ".md", ".txt"}
+
+# A numbered section heading like "6. Maternity and Paternity Leave":
+# number + dot, starts with a capital letter, short, and has no full stop.
+NUMBERED_HEADING = re.compile(r"^\d+\.\s+[A-Z][^.]{0,70}$")
+# A line that clearly starts a new block: a bullet "- " or a numbered item "3. "
+BLOCK_START = re.compile(r"^(- |\d+\.\s)")
+SENTENCE_END = (".", ":", "!", "?")
+
+
+def unwrap_pdf_lines(text: str, first_line_is_title: bool = False) -> str:
+    """Join lines that a PDF broke only because the line ran out of width.
+
+    pypdf returns *visual* lines: "...once during\\nemployment." We join a line onto
+    the previous one unless the previous line is a heading or ends a sentence, or the
+    line itself starts a new bullet/numbered item. After this, every line break is a
+    real boundary, so the chunker never starts a chunk in the middle of a sentence.
+    """
+    merged: list[str] = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if merged:
+            previous = merged[-1]
+            previous_is_heading = bool(NUMBERED_HEADING.match(previous)) or (
+                first_line_is_title and len(merged) == 1
+            )
+            is_continuation = (
+                not previous_is_heading
+                and not previous.endswith(SENTENCE_END)
+                and not BLOCK_START.match(line)
+            )
+            if is_continuation:
+                merged[-1] = f"{previous} {line}"
+                continue
+        merged.append(line)
+    return "\n".join(merged)
 
 
 def load_file(path: Path) -> list[Document]:
@@ -48,7 +86,8 @@ def _load_pdf(path: Path) -> list[Document]:
     pages: list[Document] = []
     # enumerate(..., start=1): humans count pages from 1, not 0
     for page_number, page in enumerate(reader.pages, start=1):
-        text = (page.extract_text() or "").strip()
+        # Page 1 starts with the document title, which is a heading too.
+        text = unwrap_pdf_lines(page.extract_text() or "", first_line_is_title=page_number == 1)
         if not text:
             # Usually a scanned image page: there is no text to extract without OCR.
             logger.warning("No text on %s page %d (scanned image?)", path.name, page_number)

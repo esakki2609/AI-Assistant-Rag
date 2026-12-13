@@ -2,7 +2,7 @@
 
 Welcome to ETech! This guide explains what happens during your first week and who can help you. Keep it handy until you have settled in.
 
-## Day 1 - Monday
+## 1. Day 1 - Monday
 
 - 9:30 AM: Report to the reception desk on the 3rd floor. Bring a government photo ID and the signed offer letter.
 - 10:00 AM: HR induction session with the People team (about 90 minutes). You will sign the code of conduct and the confidentiality agreement.
@@ -10,14 +10,14 @@ Welcome to ETech! This guide explains what happens during your first week and wh
 - 1:00 PM: Team lunch with your manager and your onboarding buddy.
 - 2:30 PM: Laptop setup with IT support (see the IT Setup section).
 
-## Day 2 to Day 5
+## 2. Day 2 to Day 5
 
 - Day 2: Meet your manager for a 1:1. Agree on your 30-60-90 day goals.
 - Day 3: Complete the mandatory trainings (see below).
 - Day 4: Shadow your team members and attend the team stand-up.
 - Day 5: First-week check-in with HR (30 minutes) to share feedback.
 
-## IT Setup
+## 3. IT Setup
 
 - Your laptop comes with the standard software already installed.
 - Log in with the temporary password sent to your personal email, then change it within 24 hours.
@@ -26,7 +26,7 @@ Welcome to ETech! This guide explains what happens during your first week and wh
 
 <!-- pagebreak -->
 
-## Mandatory Trainings
+## 4. Mandatory Trainings
 
 All new joiners must complete these online trainings within the first 7 days:
 
@@ -37,17 +37,17 @@ All new joiners must complete these online trainings within the first 7 days:
 
 Your training status is visible to your manager and HR. Access to client projects is given only after all four trainings are completed.
 
-## Buddy Program
+## 5. Buddy Program
 
 Every new joiner is paired with an onboarding buddy from the same team for the first 30 days. Your buddy helps with day-to-day questions, introduces you to people and explains team practices. The buddy is not your manager: questions about goals, performance or leave should go to your manager.
 
-## Who to Contact
+## 6. Who to Contact
 
 - HR questions (leave, payroll, policies): hr@etech.example, extension 2100
 - IT issues (laptop, access, passwords): IT helpdesk portal or extension 2200
 - Facilities (desk, access card, parking): facilities@etech.example
 - Payroll and reimbursement status: payroll@etech.example
 
-## Probation
+## 7. Probation
 
 All new employees are on probation for 6 months. Your probation review is described in the Performance Review Process document.

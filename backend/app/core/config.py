@@ -52,7 +52,7 @@ class Settings(BaseSettings):
 
     # --- RAG tuning (explained in Phase 2/3) -----------------------------------
     documents_dir: Path = Path("../data/documents")
-    chunk_size: int = Field(default=1000, gt=0)
+    chunk_size: int = Field(default=800, gt=0)  # characters (~150-200 words)
     chunk_overlap: int = Field(default=150, ge=0)
     top_k: int = Field(default=5, gt=0, le=20)
 
