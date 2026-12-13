@@ -14,6 +14,7 @@ services:
       - path: .env
         required: false            # lets the stack start before you've created .env
     environment:
+      CHROMA_MODE: http            # in Docker we talk to the Chroma server, not a local folder
       CHROMA_HOST: chroma          # inside the compose network, services find each other by name
       CHROMA_PORT: "8000"
       DOCUMENTS_DIR: /app/data/documents

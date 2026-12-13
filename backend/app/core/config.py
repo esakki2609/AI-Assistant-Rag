@@ -38,14 +38,21 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.1, ge=0.0, le=1.0)  # low = factual, less creative
 
     # --- Embeddings -------------------------------------------------------
-    embedding_provider: Literal["gemini", "local"] = "gemini"
+    # Only "gemini" is implemented today; the switch exists so another provider
+    # (e.g. a local model) can be added later without touching the pipeline code.
+    embedding_provider: Literal["gemini"] = "gemini"
     embedding_model: str = "gemini-embedding-2"
+    embedding_batch_size: int = Field(default=50, gt=0)  # texts per API call
 
     # --- Secrets (never hard-code; never commit) ----------------------------
     gemini_api_key: SecretStr | None = None
     groq_api_key: SecretStr | None = None
 
     # --- Vector store -------------------------------------------------------
+    # local = embedded Chroma storing files in chroma_path (no server needed)
+    # http  = connect to a Chroma server (used in Docker)
+    chroma_mode: Literal["local", "http"] = "local"
+    chroma_path: Path = Path("../chroma-data")
     chroma_host: str = "localhost"
     chroma_port: int = 8001
     chroma_collection: str = "documents"
