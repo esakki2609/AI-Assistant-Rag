@@ -1,0 +1,82 @@
+[
+  {
+    "id": "casual-leave-days",
+    "question": "How many casual leaves do I get per year?",
+    "expected_sources": ["02-leave-policy.pdf"],
+    "must_include": [["12"]]
+  },
+  {
+    "id": "sick-leave-carry-forward",
+    "question": "Can I carry forward unused sick leave?",
+    "expected_sources": ["02-leave-policy.pdf"],
+    "must_include": [["no", "cannot", "can't", "not be carried"], ["31 december"]]
+  },
+  {
+    "id": "earned-leave-apply-and-approve",
+    "type": "cross-document",
+    "question": "I want 7 days of earned leave. When do I apply and who approves it?",
+    "expected_sources": ["02-leave-policy.pdf", "04-approval-matrix.md"],
+    "must_include": [["2 weeks", "two weeks"], ["manager"], ["hr"]]
+  },
+  {
+    "id": "earned-leave-on-probation",
+    "type": "cross-document",
+    "question": "Can I use earned leave during my probation?",
+    "expected_sources": ["02-leave-policy.pdf"],
+    "must_include": [["no", "cannot", "can't", "only after", "not"], ["confirm"]]
+  },
+  {
+    "id": "mumbai-hotel-limit",
+    "question": "My hotel in Mumbai costs INR 7,000 a night. Is that allowed?",
+    "expected_sources": ["03-travel-and-expense-policy.pdf"],
+    "must_include": [["6,000", "6000"]]
+  },
+  {
+    "id": "large-expense-approval",
+    "type": "cross-document",
+    "question": "Who approves an expense claim of INR 40,000?",
+    "expected_sources": ["04-approval-matrix.md"],
+    "must_include": [["manager"], ["department head"]]
+  },
+  {
+    "id": "claim-deadline",
+    "question": "How many days do I have to submit an expense claim after a trip?",
+    "expected_sources": ["03-travel-and-expense-policy.pdf"],
+    "must_include": [["15"]]
+  },
+  {
+    "id": "first-day-laptop",
+    "question": "Where do I collect my laptop on the first day?",
+    "expected_sources": ["01-new-joiner-first-week-guide.pdf"],
+    "must_include": [["it helpdesk", "helpdesk"]]
+  },
+  {
+    "id": "rating-disagreement",
+    "question": "What can I do if I disagree with my performance rating?",
+    "expected_sources": ["05-performance-review-process.md"],
+    "must_include": [["hr"], ["10 working days", "10 days"]]
+  },
+  {
+    "id": "follow-up-memory",
+    "type": "follow-up",
+    "history": [
+      { "role": "user", "content": "How many sick leaves do I get?" },
+      { "role": "assistant", "content": "You get 10 days of sick leave per year [1]." }
+    ],
+    "question": "Can I carry them forward?",
+    "expected_sources": ["02-leave-policy.pdf"],
+    "must_include": [["no", "cannot", "can't", "not be carried"]]
+  },
+  {
+    "id": "out-of-scope-geography",
+    "type": "not-found",
+    "question": "What is the capital of France?",
+    "expect_not_found": true
+  },
+  {
+    "id": "out-of-scope-policy",
+    "type": "not-found",
+    "question": "What is ETech's work from home policy?",
+    "expect_not_found": true
+  }
+]
